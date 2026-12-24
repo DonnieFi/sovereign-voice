@@ -1,0 +1,42 @@
+{
+  "startup.mp3": {
+    "url": "https://github.com/MichalZaniewicz/esphome-waveshare-esp32-s3-audio-va/raw/main/base/sounds/startup.mp3",
+    "cache": "audio_file/160711be",
+    "sha256": "030e034ffed015d78985bea99a9f827e1dc9d0c7d6fbb1a3e90cb4012184552d"
+  },
+  "timer_finished.flac": {
+    "url": "https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac",
+    "cache": "audio_file/6e5bb6c4",
+    "sha256": "e9ddba38c4a993fd5a218ec7d04d7a2824b995a9dbb6cb0d8599d7a0ac6a56ee"
+  },
+  "wake_word_triggered.flac": {
+    "url": "https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/wake_word_triggered.flac",
+    "cache": "audio_file/276bc0d3",
+    "sha256": "5c26cad33931670f2b62db5d2ed35c562b162e819ade38e646680065ad1b055f"
+  },
+  "error_cloud_expired.mp3": {
+    "url": "https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/error_cloud_expired.mp3",
+    "cache": "audio_file/0bf33b47",
+    "sha256": "66d6186784b405958b8a7450365122cbd13996207d9d31f7d439d9f7fcd8cb9c"
+  },
+  "stop.json": {
+    "url": "https://github.com/kahrendt/microWakeWord/releases/download/stop/stop.json",
+    "cache": "micro_wake_word/7056d5e4/manifest.json",
+    "sha256": "bd13aeb1b83852649dc4fb6135cb160ff68716d14612b06f6a405342c57447aa"
+  },
+  "stop.tflite": {
+    "url": "https://github.com/kahrendt/microWakeWord/releases/download/stop/stop.tflite",
+    "cache": "micro_wake_word/7056d5e4/stop.tflite",
+    "sha256": "b5a18c4ad681a89950dfade31011e1631bdcb333e93c84519a1a63ff4f071146"
+  },
+  "vad.json": {
+    "url": "https://github.com/esphome/micro-wake-word-models/raw/main/models/v2/vad.json",
+    "cache": "micro_wake_word/26089d69/manifest.json",
+    "sha256": "bd8c9cd4350814f761e651685ae5196e2a56521aaf5670071ba742927de58ed7"
+  },
+  "vad.tflite": {
+    "url": "https://github.com/esphome/micro-wake-word-models/raw/main/models/v2/vad.tflite",
+    "cache": "micro_wake_word/26089d69/vad.tflite",
+    "sha256": "7aa4db6d5fb7c5358609f6931e7847d303c16a43d178638bc14104f50d7eff5f"
+  }
+}

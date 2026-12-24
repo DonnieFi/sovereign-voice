@@ -1,0 +1,132 @@
+# Sovereign Voice — v1 speaker handoff, DIAGNOSTIC/SHADOW ONLY.
+# See docs/speaker-handoff-contract.md before using this example.
+# The current Wyoming path cannot share an HA Assist turn ID. A tee-local ID
+# deduplicates stamps; it MUST NOT select a speaker for an HA conversation.
+# Legacy display helpers/sensors therefore remain neutral, even for accepted
+# classifications. No name mapping is applied.
+# Never use a speaker label or `enforced` as identity authorization.
+#
+# Repository example only: not the separately deployed MQTT automation.
+# To evaluate offline, load as an HA package and supply the webhook secret.
+# Pin expected_device_id below to the tee DEVICE_ID; one device per package.
+
+input_text:
+  sovereign_last_speaker:
+    name: "Sovereign last speaker (neutral)"
+    max: 255
+    initial: "unknown|unknown|Unknown|0"
+  sovereign_last_speaker_name:
+    name: "Sovereign last speaker name (neutral)"
+    max: 64
+    initial: "Unknown"
+  sovereign_speaker_source_ts:
+    name: "Sovereign speaker diagnostic source timestamp"
+    max: 32
+  sovereign_speaker_turn_id:
+    name: "Sovereign speaker diagnostic tee-local turn"
+    max: 32
+  sovereign_speaker_device_id:
+    name: "Sovereign speaker diagnostic device"
+    max: 128
+  sovereign_speaker_result_status:
+    name: "Sovereign speaker diagnostic classifier status"
+    max: 16
+
+template:
+  - sensor:
+      # Stable public presentation entities: no uncorrelated/global identity.
+      - name: "Sovereign speaker status"
+        unique_id: sovereign_speaker_status
+        state: "unknown"
+      - name: "Sovereign speaker name"
+        unique_id: sovereign_speaker_name
+        state: "Unknown"
+      - name: "Sovereign speaker diagnostic status"
+        unique_id: sovereign_speaker_diagnostic_status
+        state: >-
+          {%- set source = states('input_text.sovereign_speaker_source_ts') | float(0) -%}
+          {%- set age = as_timestamp(now()) - source -%}
+          {{ states('input_text.sovereign_speaker_result_status')
+             if source > 0 and 0 <= age <= 5 else 'unknown' }}
+
+automation:
+  - id: sovereign_speaker_id_stamp
+    alias: "Sovereign: record uncorrelated speaker diagnostic"
+    mode: queued
+    max: 10
+    trigger:
+      - platform: webhook
+        webhook_id: !secret sovereign_speaker_webhook_id
+        allowed_methods:
+          - POST
+        local_only: true
+    variables:
+      expected_device_id: "sovereign-voice"
+      max_age_seconds: 5
+    action:
+      # Evaluate inside the queued action, not top-level conditions/variables:
+      # a queued replay must see the high-water mark written by its predecessor.
+      - condition: template
+        value_template: >-
+          {%- set s = trigger.json | default(none) -%}
+          {%- set received = as_timestamp(now()) -%}
+          {%- set previous = states('input_text.sovereign_speaker_source_ts') | float(0) -%}
+          {{ s is mapping
+             and s.schema_version | default(none) is integer
+             and s.schema_version == 1
+             and s.device_id | default(none) == expected_device_id
+             and s.turn_id_scope | default(none) == 'tee-local'
+             and s.turn_id | default(none) is string
+             and s.turn_id | length == 32
+             and s.turn_id | regex_match('^[0-9a-f]{32}$')
+             and s.turn_id != states('input_text.sovereign_speaker_turn_id')
+             and s.source_ts | default(none) is number
+             and s.source_ts is not boolean
+             and s.source_ts > 0
+             and 0 <= received - s.source_ts <= max_age_seconds
+             and s.source_ts > previous
+             and s.ts | default(none) is number
+             and s.ts is not boolean
+             and s.ts == s.source_ts
+             and s.status | default(none) in ['accepted', 'unknown', 'uncertain']
+             and s.user_id | default(none) is string
+             and s.user_id == s.user_id | trim
+             and s.user_id | regex_match('^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$')
+             and ((s.status == 'accepted' and s.user_id != 'unknown')
+                  or (s.status != 'accepted' and s.user_id == 'unknown'))
+             and s.confidence | default(none) is number
+             and s.confidence is not boolean
+             and -1 <= s.confidence <= 1
+             and s.enforced | default(none) is boolean }}
+      # Preserve SOURCE time, never now()/receipt time. Write the high-water mark
+      # first: partial failures may lose diagnostics but cannot revive old work.
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.sovereign_speaker_source_ts
+        data:
+          value: "{{ trigger.json.source_ts }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.sovereign_speaker_turn_id
+        data:
+          value: "{{ trigger.json.turn_id }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.sovereign_speaker_device_id
+        data:
+          value: "{{ trigger.json.device_id }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.sovereign_speaker_result_status
+        data:
+          value: "{{ trigger.json.status }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.sovereign_last_speaker
+        data:
+          value: "unknown|unknown|Unknown|{{ trigger.json.source_ts }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.sovereign_last_speaker_name
+        data:
+          value: "Unknown"

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hey Bernie microWakeWord — Offline Qualification Report</title>
+  <style>
+    :root { --bg:#0f1218; --card:#171c26; --border:#273043; --text:#e6edf7; --muted:#9aa7bd; --accent:#5ec2ff; --ok:#4ade80; --warn:#fbbf24; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+    main { max-width:980px; margin:0 auto; padding:28px 20px 56px; }
+    h1 { font-size:25px; margin:0 0 6px; }
+    h2 { font-size:18px; margin:28px 0 10px; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:6px; }
+    h3 { font-size:15px; margin:14px 0 6px; }
+    p, li { color:var(--text); }
+    .sub { color:var(--muted); margin:0 0 18px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+    .metric { font-size:24px; font-weight:700; color:var(--ok); margin:4px 0 2px; }
+    .metric.accent { color:var(--accent); }
+    .badge { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:#1f2a3d; color:var(--accent); margin-right:6px; }
+    .badge.ok { background:#123124; color:var(--ok); }
+    .badge.warn { background:#332710; color:var(--warn); }
+    pre { background:#0b0e14; border:1px solid var(--border); border-radius:8px; padding:12px 14px; overflow-x:auto; font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; color:#cfe3ff; }
+    table { width:100%; border-collapse:collapse; margin:10px 0; font-size:13.5px; }
+    th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--muted); font-weight:600; }
+    tr.rec { background:#132533; font-weight:600; }
+    code { background:#1e2636; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>&ldquo;Hey Bernie&rdquo; microWakeWord — Offline Qualification Report</h1>
+  <p class="sub">2026-12-08 &middot; Selected Model: <code>hey_bernie_v1</code> (quantized streaming <code>mixednet</code>) &middot; Target: Waveshare ESP32-S3-AUDIO-Board (ESPHome <code>2026.11.2</code>) &middot; Non-commercial personal use only</p>
+
+  <h2>1. Executive Summary &amp; Artifact Contract</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="badge ok">0.000 FAPH</span>
+      <div class="metric">0 / 5.33 h</div>
+      <p>DipCo continuous dinner-party ambient false accepts at recommended <code>W=5, cutoff=0.99</code>.</p>
+    </div>
+    <div class="card">
+      <span class="badge ok">Unseen Speakers</span>
+      <div class="metric">99.8% / 94.8%</div>
+      <p>Held-out LibriTTS unseen-speaker recall (clean / noisy -5..10 dB + RIR, <code>N=500</code> each).</p>
+    </div>
+    <div class="card">
+      <span class="badge">Cross-Voice ONNX</span>
+      <div class="metric accent">76.3% / 100%</div>
+      <p>4 unseen Piper ONNX voices aggregate clean recall (<code>lessac</code> 100% clean / 85.3% noisy).</p>
+    </div>
+    <div class="card">
+      <span class="badge ok">ESPHome Contract</span>
+      <div class="metric">60,968 B</div>
+      <p><code>[1,3,40] int8 &rarr; [1,1] uint8</code>, 94 tensors, 0 unsupported ops, <code>tensor_arena_size=30720</code>.</p>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>Deliverable</th><th>Path (in worktree)</th><th>Size / SHA-256</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Quantized Streaming TFLite</td>
+        <td><code>firmware/wake-words/hey-bernie/hey_bernie.tflite</code></td>
+        <td>60,968 bytes &middot; <code>5f4ecfea9b8eb8661075497e5d6898e991df56ac38db132cb039d888338abc2e</code></td>
+      </tr>
+      <tr>
+        <td>ESPHome v2 Manifest</td>
+        <td><code>firmware/wake-words/hey-bernie/hey_bernie.json</code></td>
+        <td>343 bytes &middot; <code>84cd792dd3e03d9e2057093c72dfc108b720df71e63368ddb08697cebabe4c2f</code></td>
+      </tr>
+      <tr>
+        <td>Safe A/B ESPHome Snippet</td>
+        <td><code>firmware/wake-words/hey-bernie/esphome-ab-snippet.yaml</code></td>
+        <td>Keeps <code>Hey Jarvis</code> + <code>Hey Bernie</code> + <code>Stop</code> + <code>VAD</code> (no live flash applied)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p><strong>Arena derivation note:</strong> <code>hey_bernie.tflite</code> has 51 non-constant produced tensors totaling 17,915 activation bytes (vs. stock <code>okay_nabu.tflite</code>: 51 tensors, 15,099 bytes, manifest arena 26,080 B). Setting initial <code>tensor_arena_size: 30720</code> provides +2.8 KiB margin; ESPHome <code>2026.11.2</code>'s <code>StreamingModel::probe_arena_size_()</code> automatically probes and shrinks to exact ESP32-S3 <code>arena_used_bytes() + 16</code> on first load (logged at <code>DEBUG</code>). <strong>On-device arena and 24-hour soak remain required before final production acceptance.</strong></p>
+
+  <h2>2. Candidate Comparison (<code>v1</code> vs <code>v2</code>) &amp; Operating-Point Sweep</h2>
+  <p>We trained two candidates on strictly speaker-disjoint LibriTTS pools (<code>0..719</code> train, <code>720..811</code> val, <code>812..903</code> test) plus disjoint RIR/background noise pools, and evaluated both on the exact same untouched held-out suite:</p>
+  <ul>
+    <li><strong><code>hey_bernie_v1</code> (Selected):</strong> 11k Stage 1 + 8k Stage 2 LR-decay fine-tuning (best val <code>average_viable_recall=91.94%</code>, quantized streaming DipCo AUC <code>0.1119</code>). Delivers 99.8% clean / 94.8% noisy recall on unseen LibriTTS speakers and 0.000 FAPH on DipCo.</li>
+    <li><strong><code>hey_bernie_v2</code> (Rejected):</strong> Added 5,000 heavily weighted minimal-pair hard negatives (<code>penalty_weight=4.0</code>). Cut minimal-pair FAR to 3.1% at <code>W=5, 0.99</code>, but degraded independent voice recall too sharply (ONNX clean 55.0%, noisy 27.7%, DipCo AUC <code>0.2631</code>).</li>
+  </ul>
+
+  <h3><code>hey_bernie_v1</code> Sweep — Recommended: <code>sliding_window_size = 5</code>, <code>probability_cutoff = 0.99</code></h3>
+  <table>
+    <thead>
+      <tr><th>Window</th><th>Cutoff (u8)</th><th>LibriTTS Clean (N=500)</th><th>LibriTTS Noisy -5..10dB (N=500)</th><th>ONNX 4-Voice Clean (N=300)</th><th>ONNX Noisy 0..15dB (N=300)</th><th>Hard Neg Clean FAR (N=540)</th><th>DipCo Ambient FA / 5.33h</th><th>DipCo FAPH</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>5</td><td>0.90 (229)</td><td>100.0%</td><td>98.6%</td><td>82.7%</td><td>75.3%</td><td>30.7%</td><td>4</td><td>0.750</td></tr>
+      <tr><td>5</td><td>0.95 (242)</td><td>100.0%</td><td>97.2%</td><td>79.7%</td><td>71.3%</td><td>26.5%</td><td>3</td><td>0.562</td></tr>
+      <tr><td>5</td><td>0.97 (247)</td><td>100.0%</td><td>96.8%</td><td>78.0%</td><td>69.0%</td><td>23.2%</td><td>3</td><td>0.562</td></tr>
+      <tr><td>5</td><td>0.98 (250)</td><td>100.0%</td><td>96.6%</td><td>77.3%</td><td>67.0%</td><td>20.0%</td><td>2</td><td>0.375</td></tr>
+      <tr class="rec"><td>5 ★</td><td>0.99 (252)</td><td>99.8%</td><td>94.8%</td><td>76.3%</td><td>64.7%</td><td>17.0%</td><td>0</td><td>0.000</td></tr>
+      <tr><td>7</td><td>0.95 (242)</td><td>99.8%</td><td>90.4%</td><td>76.0%</td><td>60.0%</td><td>14.1%</td><td>1</td><td>0.188</td></tr>
+      <tr><td>7</td><td>0.97 (247)</td><td>99.0%</td><td>88.2%</td><td>73.7%</td><td>56.3%</td><td>11.7%</td><td>1</td><td>0.188</td></tr>
+      <tr><td>7</td><td>0.99 (252)</td><td>98.0%</td><td>80.6%</td><td>69.3%</td><td>49.3%</td><td>8.5%</td><td>0</td><td>0.000</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Home Assistant sensitivity preset mapping (<code>core.yaml</code>):</strong> Keeping manifest default <code>0.99</code> means <em>Slightly sensitive</em> uses <code>u8=252 (0.99, 0.000 FAPH)</code>, <em>Moderately sensitive</em> shifts by -40 to <code>u8=212 (~0.83)</code> for harder far-field/deep voices, and the <em>Custom</em> slider allows live fine-tuning without reflashing.</p>
+
+  <h2>3. Per-Voice &amp; Per-Phrase Breakdown (at <code>W=5, cutoff=0.99</code>)</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Independent Piper ONNX Voices (Never Trained On)</h3>
+      <table>
+        <thead><tr><th>Voice</th><th>Clean (N=75)</th><th>Noisy 0..15dB</th></tr></thead>
+        <tbody>
+          <tr><td><code>en_US-lessac-medium</code> (US F)</td><td>100.0%</td><td>85.3%</td></tr>
+          <tr><td><code>en_GB-alan-medium</code> (UK M)</td><td>77.3%</td><td>58.7%</td></tr>
+          <tr><td><code>en_US-ryan-medium</code> (US M)</td><td>65.3%</td><td>42.7%</td></tr>
+          <tr><td><code>en_US-amy-medium</code> (US F)</td><td>65.3%</td><td>49.3%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Selected Held-Out Negative Phrases</h3>
+      <table>
+        <thead><tr><th>Phrase</th><th>FA / N</th><th>Max Prob</th></tr></thead>
+        <tbody>
+          <tr><td><code>Hey Jarvis</code> (A/B sibling)</td><td>0 / 28 (0.0%)</td><td>0.434</td></tr>
+          <tr><td><code>Bernie</code> (partial)</td><td>0 / 28 (0.0%)</td><td>0.963</td></tr>
+          <tr><td><code>Hey</code> / <code>Stop the timer</code></td><td>0 / 28 (0.0%)</td><td>0.315 / 0.213</td></tr>
+          <tr><td><code>Hey there</code> / <code>Turn on the lights</code></td><td>1 / 28 (3.6%)</td><td>0.991 / 1.000</td></tr>
+          <tr><td>Adversarial rhymes (<code>Hey birdie</code>, <code>Hi Bernie</code>, <code>Hey Ernie</code>)</td><td>10–16 / 32</td><td>1.000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2>4. A/B Snippet for the Stock-Model Core at a1205b7</h2>
+  <p>Because <code>firmware/sovereign-voice.yaml</code> includes <code>core/core.yaml</code> as a package, adding these 4 lines appends <code>Hey Bernie</code> while keeping stock <code>Alexa</code>, <code>Okay Nabu</code>, <code>Hey Jarvis</code>, <code>Hey Mycroft</code>, <code>Stop</code>, and <code>VAD</code> untouched:</p>
+  <pre>micro_wake_word:
+  models:
+    - model: wake-words/hey-bernie/hey_bernie.json
+      id: hey_bernie</pre>
+
+  <h2>5. Functional Test Checklist for Tonight</h2>
+  <p>The A/B instructions below apply only to the stock-model core at <code>a1205b7</code>. The Bernie-only image has no Jarvis dropdown rollback. Before flashing that image, retain a verified private rollback image, and set the sensitivity preset to <strong>Slightly sensitive</strong> for the manifest cutoff. Existing devices may retain a different sensitivity or Custom threshold after OTA.</p>
+  <ol>
+    <li><strong>Bring local voice services back up (when ready):</strong>
+      <code>systemctl --user start sovereign-asr sovereign-piper sovereign-tee sovereign-mode-sync</code>
+    </li>
+    <li><strong>Compile-only preflight before OTA (no flash yet):</strong> Merge/copy <code>firmware/wake-words/hey-bernie/</code>, paste the A/B snippet into <code>firmware/sovereign-voice.yaml</code>, and run <code>esphome compile firmware/sovereign-voice.yaml</code>. Confirm clean build &amp; retained known-good binary backup.</li>
+    <li><strong>OTA flash &amp; arena log check:</strong> Flash over OTA and watch ESPHome DEBUG logs for <code>Probed tensor arena size: &lt;N&gt; bytes</code> when selecting <strong>Hey Bernie</strong> in HA (<em>Settings &rarr; Devices &rarr; Sovereign Voice &rarr; Wake word</em>).</li>
+    <li><strong>Side-by-side A/B wake test:</strong>
+      <ul>
+        <li>Confirm <strong>Hey Jarvis</strong> still wakes and responds normally (baseline preserved).</li>
+        <li>Switch Wake word dropdown to <strong>Hey Bernie</strong> with sensitivity at <strong>Slightly sensitive</strong> (default <code>0.99</code>).</li>
+        <li>Test 10 quiet triggers at 1 m &amp; 3 m (target &ge;9/10; if deep voice misses, try <strong>Moderately sensitive</strong> or Custom slider <code>0.90–0.95</code>).</li>
+        <li>Test 10 background-noise triggers (music/TV playing; target &ge;9/10).</li>
+        <li>Speak 10 confusing phrases near the puck (<code>Hey Jarvis</code>, <code>Bernie</code>, <code>Hey there</code>, <code>Hey Ernie</code>, <code>Hey birdie</code>, <code>Hi Bernie</code>) and record any false wakes.</li>
+      </ul>
+    </li>
+    <li><strong>Soak and rollback:</strong> Run a 1-hour room/TV test (target 0 false wakes), then a 24-hour household soak. At any moment, switching the HA dropdown back to <strong>Hey Jarvis</strong> rolls back immediately with zero reflash.</li>
+  </ol>
+
+  <h2>6. Privacy, Licensing &amp; Co-Resident Service Verification</h2>
+  <ul>
+    <li>All raw synthetic audio, spectrograms, checkpoints, and logs remain strictly in gitignored, owner-only (<code>0700</code>) <code>artifacts/runtime/wake-training/</code>.</li>
+    <li>Trained with non-commercial upstream corpora (<code>kahrendt/microwakeword</code> CC-BY-NC-4.0, <code>ESC-50</code> CC-BY-NC-3.0, MIT-RIR, FMA-xs, LibriTTS-R CC-BY-4.0); <strong>for personal non-commercial use only</strong>.</li>
+    <li>RTX 3060 TensorFlow logical memory remained hard-capped at 4096 MiB throughout training; <code>sovereign-speaker-embed</code> (282 MiB) and <code>llama-server</code> (142 MiB) stayed uninterrupted, and neither the puck, Home Assistant, nor Ollama was touched.</li>
+  </ul>
+</main>
+</body>
+</html>

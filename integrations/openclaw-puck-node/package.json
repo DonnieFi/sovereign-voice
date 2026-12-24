@@ -1,0 +1,20 @@
+{
+  "name": "openclaw-puck-node",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bounded Home Assistant puck commands for the official OpenClaw node host; not native ESP firmware or a speech transport.",
+  "license": "MIT",
+  "engines": {"node": "^24.22.1 || >=26.12.1"},
+  "peerDependencies": {"openclaw": "2026.12.6-beta.1"},
+  "files": ["index.mjs", "adapter.mjs", "openclaw.plugin.json", "README.md", "LICENSE", "SECURITY.md", "CHANGELOG.md"],
+  "openclaw": {
+    "extensions": ["./index.mjs"],
+    "compat": {"pluginApi": "2026.12.6-beta.1", "minGatewayVersion": "2026.12.6-beta.1"},
+    "build": {"openclawVersion": "2026.12.6-beta.1", "pluginSdkVersion": "2026.12.6-beta.1"}
+  },
+  "scripts": {
+    "test": "node --test adapter.test.mjs package.test.mjs",
+    "check:package": "node scripts/check-package.mjs"
+  }
+}

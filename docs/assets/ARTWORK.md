@@ -1,0 +1,8 @@
+# Banner artwork
+
+`sovereign-voice-banner-v1.png` — generated with the built-in image generation tool on 2026-12-07 (America/Halifax), 2172 × 724 PNG. Concept artwork, not a hardware photograph, feature-completion claim or private family image. No third-party logos or household data were supplied. Original output retained; project copy referenced by README.
+
+## Generation prompt
+
+Use case: ads-marketing / illustration-story.
+Create a striking widescreen GitHub README hero banner for an open-source household voice assistant project named SOVEREIGN VOICE. Bold, witty cinematic comic-book cover energy: inked graphic-novel linework, dramatic but friendly retro sci-fi atmosphere, refined print texture, deep midnight navy with warm amber and electric teal light. A small tactile matte-black circular voice puck with a glowing LED ring on a household counter emits expressive sound-wave ribbons that become an abstract friendly conversational presence and connect to minimal calendar, home, and camera symbols. No humanoid assistant impersonation, no personal likeness, no real family photos, no real calendar details or camera footage. This is concept artwork, not a hardware specification. Strong readable typography and composition that remains legible at GitHub README width, landscape roughly 3:1, generous safe margins. The title must read exactly "SOVEREIGN VOICE". The punchy prominent tagline must read exactly "BERNIE, OUT LOUD." No other text, no badges, no performance or completion claims, no third-party logos, no watermark. Polished, clever, characterful, not generic corporate AI art.

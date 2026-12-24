@@ -1,0 +1,57 @@
+vendor/
+/cad/
+/photos/
+/artifacts/
+
+firmware/secrets.yaml
+firmware/.esphome/
+logs/
+
+__pycache__/
+*.pyc
+
+# Runtime-only audio, voiceprints, models and diagnostics.
+/cuda-libs/
+/models/
+integrations/clawvoice-speaker-id/data/
+integrations/clawvoice-speaker-id/models/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+
+# Isolated OpenClaw agent workspace (managed separately).
+/agent-workspace/
+/.openclaw/
+/firmware/assets/
+
+# Private speaker-to-name mapping and the per-device reply key.
+/ha/sovereign_reply.yaml
+
+**/.test-venv/
+
+# Source checkouts must not pick up deployment files, local history or captures.
+/.beads/
+/docs/archive/
+*.jsonl
+/.venv*/
+/ha/secrets.yaml
+/ha/speaker-map.yaml
+/ha/*.env
+*.private.yaml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.bin
+*.elf
+*.npy
+*.npz
+*.wav
+*.mp3
+*.flac
+*.tflite
+node_modules/

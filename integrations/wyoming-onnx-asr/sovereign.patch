@@ -1,0 +1,241 @@
+From: Sovereign Voice (Auggie)
+Subject: [PATCH] Bound local inference, redact transcripts and select INT8
+
+Upstream: Luca Chiabrera wyoming-onnx-asr (MIT)
+Base: dae7763c74284b091bb230cdffe354fe9c2d77ac
+Retain upstream license. Uses installed onnx-asr 0.12.0 public quantization option.
+--- a/wyoming_onnx_asr.py
++++ b/wyoming_onnx_asr.py
+@@ -20,6 +20,8 @@
+ import argparse
+ import asyncio
+ import logging
++import threading
++from concurrent.futures import ThreadPoolExecutor
+ import time
+ import numpy as np
+ import onnx_asr
+@@ -82,23 +84,21 @@
+     if results is None:
+         return ""
+
+-    try:
+-        if hasattr(results, "__iter__") and not isinstance(results, (str, bytes)):
+-            segs = list(results)
+-            return " ".join(getattr(s, "text", str(s)) for s in segs).strip()
+-
+-        if hasattr(results, "text"):
+-            return results.text.strip()
+-
+-        return str(results).strip()
+-
+-    except Exception:
+-        return ""
++    if hasattr(results, "__iter__") and not isinstance(results, (str, bytes)):
++        return " ".join(s.text if hasattr(s, "text") else str(s) for s in results).strip()
++
++    if hasattr(results, "text"):
++        return results.text.strip()
++
++    return str(results).strip()
+
+ # ==========================================================
+ # EVENT HANDLER
+ # ==========================================================
+ class OnnxAsrEventHandler(AsyncEventHandler):
++    # All connections share one model. Permit one active and one queued turn.
++    _executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="asr")
++    _slots = threading.BoundedSemaphore(2)
+
+     def __init__(self, model, reader, writer, model_id,
+                  debug=False, stream_debug=False,
+@@ -113,18 +113,52 @@
+         self.stream_debug = stream_debug
+
+         self.audio_data = bytearray()
+-        self.sample_rate = EXPECTED_SAMPLE_RATE
+         self.chunk_count = 0
+
+         self.start_time = None
+-        self.last_audio_time = None
+
+         self.endpoint_ms = endpoint_ms
+
+-    def run_inference(self, audio):
+-        if audio is None or len(audio) == 0:
++    @staticmethod
++    def supported_format(frame):
++        fmt = (frame.rate, frame.width, frame.channels)
++        return all(type(value) is int for value in fmt) and fmt == (EXPECTED_SAMPLE_RATE, 2, 1)
++
++    def reject_recording(self):
++        self.start_time = None
++        self.audio_data.clear()
++        STREAM_LOG.warning("Discarding unsupported or oversized recording")
++
++    def run_inference(self, samples):
++        audio = np.frombuffer(samples, dtype="<i2").astype(np.float32) / 32768.0
++        # Materialize lazy segments here, including their latency and errors.
++        return extract_text(self.model.recognize(audio))
++
++    async def recognize(self, samples):
++        if not self._slots.acquire(blocking=False):
++            LOG.warning("ASR BUSY")
+             return None
+-        return self.model.recognize(audio)
++        cancelled = threading.Event()
++
++        def infer():
++            return None if cancelled.is_set() else self.run_inference(samples)
++
++        try:
++            future = self._executor.submit(infer)
++        except BaseException:
++            self._slots.release()
++            raise
++        # Cancelling a queued Future immediately releases its callbacks, yet
++        # retains its audio in the executor queue. Hold the slot until drained.
++        future.add_done_callback(lambda _: self._slots.release())
++        pending = asyncio.wrap_future(future)
++        try:
++            return await asyncio.shield(pending)
++        except asyncio.CancelledError:
++            cancelled.set()
++            # Collect a late engine error without logging private payloads.
++            pending.add_done_callback(lambda done: None if done.cancelled() else done.exception())
++            raise
+
+     # ---------------- EVENTS ----------------
+     async def handle_event(self, event: Event) -> bool:
+@@ -164,83 +198,57 @@
+             self.chunk_count = 0
+
+             self.start_time = time.perf_counter()
+-            self.last_audio_time = self.start_time
+-
+-            incoming_rate = getattr(event, "rate", None)
+-            self.sample_rate = incoming_rate or EXPECTED_SAMPLE_RATE
+-
+-            STREAM_LOG.info("AUDIO START rate=%s", self.sample_rate)
+-
++
++            try:
++                if not self.supported_format(AudioStart.from_event(event)):
++                    self.reject_recording()
++            except (KeyError, TypeError, ValueError, AttributeError):
++                self.reject_recording()
+             return True
+
+         # ================= AUDIO CHUNK =================
+         elif AudioChunk.is_type(event.type):
+-
+-            chunk = AudioChunk.from_event(event)
+-
+-            now = time.perf_counter()
+-            self.last_audio_time = now
+-
++            if self.start_time is None:
++                return True
++            try:
++                chunk = AudioChunk.from_event(event)
++                if (not self.supported_format(chunk) or len(chunk.audio) % 2
++                        or len(chunk.audio) > MAX_AUDIO_BYTES - len(self.audio_data)):
++                    self.reject_recording()
++                    return True
++            except (KeyError, TypeError, ValueError, AttributeError):
++                self.reject_recording()
++                return True
+             self.chunk_count += 1
+             self.audio_data.extend(chunk.audio)
+-
+-            if len(self.audio_data) > MAX_AUDIO_BYTES:
+-                STREAM_LOG.warning("buffer overflow reset")
+-                self.audio_data.clear()
+-
+             if self.stream_debug:
+                 STREAM_LOG.debug("chunk=%d size=%d", self.chunk_count, len(chunk.audio))
+-
+             return True
+
+         # ================= AUDIO STOP =================
+         elif AudioStop.is_type(event.type):
+
+-            if not self.audio_data:
+-                LOG.info("EMPTY AUDIO SEGMENT")
++            start, self.start_time = self.start_time, None
++            samples, self.audio_data = self.audio_data, bytearray()
++            duration = len(samples) / (2 * EXPECTED_SAMPLE_RATE)
++            if start is None or duration * 1000 < MIN_AUDIO_MS:
+                 await self.write_event(Transcript(text="").event())
+                 return True
+
+-            audio = (
+-                np.frombuffer(self.audio_data, dtype=np.int16)
+-                .astype(np.float32) / 32768.0
+-            )
+-
+-            duration = len(audio) / self.sample_rate
+-
+-            if duration * 1000 < MIN_AUDIO_MS:
+-                LOG.info("IGNORED SHORT AUDIO (%.2f ms)", duration * 1000)
+-                await self.write_event(Transcript(text="").event())
+-                self.audio_data.clear()
+-                return True
+-
+-            LOG.info("PROCESSING | %.2fs | chunks=%d", duration, self.chunk_count)
+-
+             try:
+                 t0 = time.perf_counter()
+-
+-                results = self.run_inference(audio)
+-
++                text = await self.recognize(samples)
+                 t1 = time.perf_counter()
+-
+-                text = extract_text(results)
+-
++            except Exception as error:
++                # An engine error may include private data in its message.
++                LOG.error("ASR FAILURE | %s", type(error).__name__)
++                text = None
++            if text is not None:
+                 LOG.info(
+-                    "ASR RESULT | %.2fs | %s | infer=%.3fs total=%.3fs",
+-                    duration,
+-                    text,
+-                    t1 - t0,
+-                    t1 - self.start_time if self.start_time else -1
++                    "ASR RESULT | %.2fs | chars=%d | infer=%.3fs total=%.3fs",
++                    duration, len(text), t1 - t0, t1 - start
+                 )
+-
+-                await self.write_event(Transcript(text=text).event())
+-
+-            except Exception:
+-                LOG.exception("ASR FAILURE")
+-                await self.write_event(Transcript(text="").event())
+-
+-            finally:
+-                self.audio_data.clear()
++            await self.write_event(Transcript(text=text or "").event())
+
+         return True
+
+@@ -254,6 +262,8 @@
+     parser.add_argument("--model-dir", default="/opt/wyoming-onnx-asr/data/models")
+     parser.add_argument("--uri", default="tcp://0.0.0.0:10300")
+     parser.add_argument("--cpu", action="store_true")
++    parser.add_argument("--quantization", choices=("none", "int8"), default="none",
++                        help="ONNX weights: preserve full precision by default, or select local int8 files")
+     parser.add_argument("--debug", action="store_true")
+     parser.add_argument("--stream-debug", action="store_true")
+     parser.add_argument("--threads", type=int)
+@@ -301,6 +311,8 @@
+
+         model = onnx_asr.load_model(
+             model_id,
++            path=args.model_dir,
++            quantization=None if args.quantization == "none" else args.quantization,
+             providers=providers,
+             sess_options=sess_options
+         )

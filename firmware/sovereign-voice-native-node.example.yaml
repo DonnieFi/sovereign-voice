@@ -1,0 +1,33 @@
+# OPT-IN SOURCE/BUILD CANDIDATE ONLY. Not flash-qualified. Default firmware untouched.
+# Copy to a PRIVATE yaml in firmware/; do not commit populated substitutions.
+# Existing Wi-Fi/API/OTA secrets are inherited unchanged.
+substitutions:
+  name: sovereign-voice-native-node-candidate
+  native_node_source: ../../esp-openclaw-node
+  native_node_gateway_url: !secret native_node_gateway_url
+  native_node_display_name: !secret native_node_display_name
+  native_node_setup_code: !secret native_node_setup_code
+
+packages:
+  baseline: !include sovereign-voice.yaml
+
+esphome:
+  # Keep default build/artifacts separate, including retained known-good binary.
+  build_path: ../integrations/esphome-openclaw-node/.build/full-firmware
+
+external_components:
+  - source:
+      type: local
+      path: ../integrations/esphome-openclaw-node/components
+    components: [openclaw_node]
+
+openclaw_node:
+  id: native_puck_node
+  board_profile: waveshare-esp32-s3-audio
+  official_source: ${native_node_source}
+  gateway_url: ${native_node_gateway_url}
+  display_name: ${native_node_display_name}
+  # Official base64url {url,bootstrapToken} only; no shared/owner token/password.
+  # Omit after official session persistence; then only saved-session reconnect is used.
+  setup_code: ${native_node_setup_code}
+  # For private CA: tls_ca_pem: !secret native_node_gateway_ca_pem

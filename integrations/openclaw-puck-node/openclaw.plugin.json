@@ -1,0 +1,7 @@
+{
+  "id": "openclaw-puck-node",
+  "name": "HA-backed puck node",
+  "version": "0.1.0",
+  "description": "Bounded HA proxy commands; no microphone transport or shell.",
+  "configSchema": {"type": "object", "additionalProperties": false, "properties": {}}
+}

@@ -1,0 +1,50 @@
+# Passive diagnostics for the standard 16 kHz puck. Keep the pinned core intact.
+esphome:
+  includes:
+    - reply_audio.h
+  on_boot:
+    # Register before the DSP starts at PROCESSOR (400). Never swap callbacks
+    # on a running audio task.
+    - priority: 500
+      then:
+        - lambda: |-
+            sv::reply.attach(id(aec), id(aec_meters), id(announcement_mixing_input),
+                             id(media_mixing_input), id(external_media_player),
+                             id(amp_enable), id(timer_ringing), id(reply_audio_summary));
+
+text_sensor:
+  - platform: template
+    id: reply_audio_summary
+    name: Reply audio
+    icon: mdi:waveform
+    entity_category: diagnostic
+    update_interval: never
+
+voice_assistant:
+  on_start:
+    - lambda: sv::reply.begin();
+  on_tts_start:
+    - lambda: sv::reply.expect(id(diagnostic_turn_id));
+  # Streaming can dispatch the URL before TTS_START. Ordinary playback is
+  # dispatched at TTS_END. Neither callback needs to retain the text or URL.
+  on_intent_progress:
+    - lambda: if (!x.empty()) sv::reply.dispatched(id(diagnostic_turn_id));
+  on_tts_end:
+    - lambda: sv::reply.dispatched(id(diagnostic_turn_id));
+  on_end:
+    - lambda: sv::reply.pipeline_end();
+  on_error:
+    - lambda: sv::reply.cancel("error");
+  on_client_disconnected:
+    - lambda: sv::reply.cancel("disconnect");
+
+micro_wake_word:
+  on_wake_word_detected:
+    - lambda: |-
+        if (!id(mic_mute_switch).state && !id(timer_ringing).state)
+          sv::reply.cancel(wake_word == "Stop" ? "stop" : "interrupted");
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: sv::reply.watchdog();

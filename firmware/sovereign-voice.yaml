@@ -1,0 +1,57 @@
+# Sovereign Voice — Waveshare ESP32-S3-AUDIO-Board
+# Local, audited core: vendor/esphome-waveshare-va at 542c471.
+# This file is the only firmware file you edit for the device identity.
+
+substitutions:
+  name: sovereign-voice
+  friendly_name: "Sovereign Voice"
+
+  # America/Halifax (AST/ADT), POSIX form. HA can also push a zone at runtime.
+  posix_timezone: "AST4ADT,M3.2.0,M11.1.0"
+
+  # Onboard amplifier limits: the stock speaker distorts near the top.
+  volume_min: '0.5'
+  volume_max: '0.8'
+
+  hidden_ssid: 'false'
+  enable_deep_sleep: 'false'
+
+packages:
+  # Observe wake/stop before the core's waits, without replacing its actions.
+  reply_audio: !include reply_audio.yaml
+  core: !include core/core.yaml
+
+# First-run provisioning: if the configured Wi-Fi fails, the board starts this AP.
+# Join it and use the captive portal, or edit firmware/secrets.yaml and reflash.
+wifi:
+  ap:
+    ssid: "Sovereign Voice Setup"
+    password: !secret ap_password
+
+captive_portal:
+
+# Local API is encrypted. HA will ask for this key when adding the device.
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+# OTA uses the same Noise encryption key as the API (inherited; no extra secret).
+ota:
+  - id: !extend ota_esphome
+    encryption: {}
+
+logger:
+  level: INFO
+
+# Share wake-word and sound settings with HA startup even before the first connection.
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - delay: 3s
+        - if:
+            condition:
+              not:
+                api.connected:
+            then:
+              - script.execute: start_voice_capture

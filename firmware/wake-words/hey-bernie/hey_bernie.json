@@ -1,0 +1,16 @@
+{
+  "type": "micro",
+  "wake_word": "Hey Bernie",
+  "author": "Sovereign Voice (personal non-commercial build)",
+  "website": "https://github.com/DonnieFi/sovereign-voice",
+  "model": "hey_bernie.tflite",
+  "trained_languages": ["en"],
+  "version": 2,
+  "micro": {
+    "probability_cutoff": 0.99,
+    "feature_step_size": 10,
+    "sliding_window_size": 5,
+    "tensor_arena_size": 30720,
+    "minimum_esphome_version": "2024.7.0"
+  }
+}

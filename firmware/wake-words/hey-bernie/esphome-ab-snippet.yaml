@@ -1,0 +1,15 @@
+# A/B snippet for the stock-model core at a1205b7 only.
+# Do not apply to Bernie-only firmware, which already defines hey_bernie.
+#
+# Paste this 4-line block into firmware/sovereign-voice.yaml (do NOT edit firmware/core/core.yaml).
+# - ESPHome package merging automatically preserves all stock models from core/core.yaml
+#   (`alexa`, `okay_nabu`, `hey_jarvis`, `hey_mycroft`, `stop`, and `vad`) and appends
+#   `hey_bernie` so you can switch live in Home Assistant with zero reflash to roll back.
+# - Paths are relative to firmware/sovereign-voice.yaml.
+# - On ESPHome 2026.11.2, `StreamingModel::probe_arena_size_()` automatically probes
+#   and logs the exact ESP32-S3 arena size at DEBUG level on first load.
+
+micro_wake_word:
+  models:
+    - model: wake-words/hey-bernie/hey_bernie.json
+      id: hey_bernie
